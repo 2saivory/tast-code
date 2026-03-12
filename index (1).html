@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>맛코드 — 전국 맛집 탐색</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --primary: #FF6B35;
+    --primary-light: #fff3ef;
+    --dark: #1a1a1a;
+    --mid: #555;
+    --soft: #888;
+    --faint: #f5f5f5;
+    --border: #efefef;
+    --white: #ffffff;
+    --green: #4CAF50;
+    --shadow: 0 2px 14px rgba(0,0,0,0.08);
+    --shadow-hover: 0 8px 28px rgba(0,0,0,0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: #f8f7f5; color: var(--dark); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    position: sticky; top: 0; z-index: 200;
+    background: white; border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  }
+  .header-inner {
+    max-width: 1140px; margin: 0 auto;
+    padding: 0 20px; height: 64px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; color: var(--primary);
+    letter-spacing: 2px; flex-shrink: 0; user-select: none;
+  }
+  .logo span { color: var(--dark); }
+  .search-bar {
+    flex: 1; display: flex; background: var(--faint);
+    border-radius: 12px; overflow: hidden; border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .search-bar:focus-within { border-color: var(--primary); background: white; }
+  .search-bar input {
+    flex: 1; border: none; background: transparent;
+    padding: 10px 16px; font-size: 14px; font-family: inherit; outline: none;
+  }
+  .search-bar button {
+    background: var(--primary); color: white; border: none;
+    padding: 0 20px; cursor: pointer; font-size: 16px;
+    transition: background 0.15s;
+  }
+  .search-bar button:hover { background: #e55a26; }
+  nav { display: flex; gap: 4px; flex-shrink: 0; }
+  nav button {
+    background: transparent; border: none; border-radius: 10px;
+    padding: 7px 16px; font-size: 13px; font-weight: 500;
+    color: var(--soft); cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  nav button.active { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+  nav button:hover:not(.active) { background: var(--faint); color: var(--dark); }
+
+  /* MAIN */
+  main { max-width: 1140px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #FF6B35 0%, #ff9a6c 60%, #ffb347 100%);
+    border-radius: 24px; padding: 36px 40px; margin-bottom: 28px;
+    color: white; position: relative; overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+  }
+  .hero::before {
+    content: '🍽'; position: absolute; right: -10px; top: -20px;
+    font-size: 140px; opacity: 0.12; pointer-events: none;
+    transform: rotate(-15deg);
+  }
+  .hero h1 { font-size: 30px; font-weight: 900; margin-bottom: 6px; line-height: 1.2; }
+  .hero p { font-size: 14px; opacity: 0.88; margin-bottom: 22px; }
+  .quick-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick-tag {
+    background: rgba(255,255,255,0.22); color: white;
+    border: 1px solid rgba(255,255,255,0.4); border-radius: 20px;
+    padding: 5px 14px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s; font-family: inherit;
+  }
+  .quick-tag:hover { background: rgba(255,255,255,0.38); }
+
+  /* FILTERS */
+  .filters {
+    background: white; border-radius: 16px; padding: 18px 20px;
+    margin-bottom: 22px; box-shadow: var(--shadow);
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+  .filter-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .filter-group label { font-size: 10px; color: #bbb; font-weight: 700; text-transform: uppercase; display: block; margin-bottom: 7px; letter-spacing: 0.5px; }
+  .chip-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip {
+    background: var(--faint); color: var(--mid); border: none;
+    border-radius: 20px; padding: 5px 13px; font-size: 12px;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .chip.active { background: var(--primary); color: white; font-weight: 700; }
+  .chip:hover:not(.active) { background: #eee; }
+  .filter-select {
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 12px; font-size: 12px; outline: none;
+    background: white; cursor: pointer; font-family: inherit;
+    color: var(--mid);
+  }
+  .filter-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .toggle-label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: var(--mid); user-select: none; }
+  .toggle-label input { accent-color: var(--primary); }
+
+  /* RESULT META */
+  .result-meta { font-size: 13px; color: var(--soft); margin-bottom: 16px; }
+  .result-meta strong { color: var(--dark); }
+
+  /* GRID */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+
+  /* CARD */
+  .card {
+    background: white; border-radius: 18px; overflow: hidden;
+    box-shadow: var(--shadow); border: 1px solid var(--border);
+    transition: transform 0.22s, box-shadow 0.22s;
+    animation: fadeUp 0.4s ease both;
+    cursor: pointer;
+  }
+  .card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
+  .card-thumb {
+    height: 128px; display: flex; align-items: center; justify-content: center;
+    font-size: 56px; position: relative;
+  }
+  .card-rank-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: var(--primary); color: white; border-radius: 8px;
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800;
+  }
+  .card-rank-badge.gold { background: #FFD700; color: #7a5800; }
+  .card-rank-badge.silver { background: #C0C0C0; color: #555; }
+  .card-rank-badge.bronze { background: #CD7F32; color: white; }
+  .card-like {
+    position: absolute; top: 10px; right: 10px;
+    background: white; border: none; border-radius: 20px;
+    width: 32px; height: 32px; cursor: pointer; font-size: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s;
+  }
+  .card-like:hover { transform: scale(1.2); }
+  .open-badge {
+    position: absolute; bottom: 8px; right: 10px;
+    color: white; border-radius: 6px; padding: 2px 9px;
+    font-size: 10px; font-weight: 700;
+  }
+  .card-body { padding: 15px 17px; }
+  .card-title-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .card-name { font-weight: 800; font-size: 15px; line-height: 1.3; }
+  .card-price { font-size: 11px; color: #999; font-weight: 600; flex-shrink: 0; margin-left: 8px; margin-top: 2px; }
+  .star-row { display: flex; align-items: center; gap: 5px; margin-top: 7px; }
+  .rating-num { font-size: 12px; font-weight: 800; color: var(--primary); }
+  .review-cnt { font-size: 11px; color: #bbb; }
+  .card-addr { font-size: 11px; color: #999; margin-top: 7px; }
+  .card-desc {
+    font-size: 12px; color: #666; margin-top: 9px; line-height: 1.6;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .tag-row { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
+  .tag { background: var(--primary-light); color: var(--primary); border-radius: 6px; padding: 2px 9px; font-size: 10px; font-weight: 600; }
+  .card-actions { display: flex; gap: 8px; margin-top: 13px; }
+  .btn-review {
+    flex: 1; background: var(--primary); color: white; border: none;
+    border-radius: 10px; padding: 9px 0; font-size: 12px; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: background 0.15s;
+  }
+  .btn-review:hover { background: #e55a26; }
+  .btn-map {
+    flex: 1; background: var(--faint); color: var(--mid); border: none;
+    border-radius: 10px; padding: 9px 0; font-size: 12px; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: background 0.15s;
+  }
+  .btn-map:hover { background: #e8e8e8; }
+
+  /* RANKING TAB */
+  .ranking-header { margin-bottom: 26px; }
+  .ranking-header h2 { font-size: 24px; font-weight: 900; }
+  .ranking-header p { font-size: 13px; color: var(--soft); margin-top: 4px; }
+  .podium { display: flex; gap: 14px; margin-bottom: 28px; justify-content: center; align-items: flex-end; }
+  .podium-item { text-align: center; flex: 1; max-width: 200px; }
+  .podium-emoji { font-size: 42px; margin-bottom: 6px; }
+  .podium-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .podium-base {
+    border-radius: 10px 10px 0 0; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 900; color: white;
+  }
+  .rank-list { display: flex; flex-direction: column; gap: 10px; }
+  .rank-row {
+    background: white; border-radius: 14px; padding: 15px 18px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.05); cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    animation: fadeUp 0.4s ease both;
+  }
+  .rank-row:hover { transform: translateX(4px); box-shadow: var(--shadow); }
+  .rank-num { font-size: 20px; font-weight: 900; color: #ddd; width: 30px; text-align: center; }
+  .rank-emoji { font-size: 30px; }
+  .rank-info { flex: 1; }
+  .rank-info h3 { font-size: 14px; font-weight: 700; }
+  .rank-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .cat-badge { font-size: 10px; color: #888; background: var(--faint); border-radius: 4px; padding: 1px 6px; }
+  .rank-right { text-align: right; }
+  .rank-region { font-size: 11px; color: #aaa; }
+  .rank-open { font-size: 11px; font-weight: 600; margin-top: 3px; }
+
+  /* MAP TAB */
+  .map-header { margin-bottom: 20px; }
+  .map-header h2 { font-size: 24px; font-weight: 900; }
+  .map-header p { font-size: 13px; color: var(--soft); margin-top: 4px; }
+  .map-canvas {
+    width: 100%; height: 360px; background: #e8f0e8;
+    border-radius: 18px; position: relative; overflow: hidden;
+    border: 1px solid #c8d8c8; margin-bottom: 22px;
+  }
+  .map-label {
+    position: absolute; top: 14px; left: 14px;
+    background: white; border-radius: 10px; padding: 5px 12px;
+    font-size: 11px; font-weight: 700; color: #4a7a4a;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .map-dot {
+    position: absolute; transform: translate(-50%, -50%);
+    cursor: pointer; z-index: 1; transition: transform 0.2s;
+  }
+  .map-dot:hover { z-index: 5; }
+  .dot-inner {
+    background: white; border: 2px solid #ddd; border-radius: 20px;
+    width: 34px; height: 34px; display: flex; align-items: center;
+    justify-content: center; font-size: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    transition: all 0.2s;
+  }
+  .dot-inner.selected {
+    background: var(--primary); border-color: var(--primary);
+    transform: scale(1.3); box-shadow: 0 4px 14px rgba(255,107,53,0.4);
+  }
+  .map-popup {
+    position: absolute; bottom: 14px; left: 14px; right: 14px;
+    background: white; border-radius: 14px; padding: 14px 18px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+    display: flex; align-items: center; gap: 14px;
+    animation: slideUp 0.2s ease;
+  }
+  .map-popup-emoji { font-size: 32px; }
+  .map-popup-info h4 { font-size: 14px; font-weight: 700; }
+  .map-popup-info p { font-size: 11px; color: #999; margin-top: 2px; }
+  .map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .map-list-item {
+    background: white; border-radius: 12px; padding: 13px 16px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+    border: 2px solid transparent; box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .map-list-item:hover { transform: translateY(-2px); }
+  .map-list-item.selected { border-color: var(--primary); }
+  .map-item-info h4 { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-item-info p { font-size: 11px; color: #888; margin-top: 2px; }
+  .dot-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 500; display: flex; align-items: center; justify-content: center;
+    padding: 20px; animation: fadeIn 0.2s ease;
+  }
+  .modal {
+    background: white; border-radius: 22px; width: 100%; max-width: 500px;
+    max-height: 85vh; overflow-y: auto; padding: 26px;
+    animation: slideUp 0.25s ease;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+  .modal-title { font-size: 20px; font-weight: 800; }
+  .modal-addr { font-size: 12px; color: #999; margin-top: 3px; }
+  .modal-close {
+    background: var(--faint); border: none; border-radius: 10px;
+    width: 34px; height: 34px; cursor: pointer; font-size: 16px;
+    flex-shrink: 0; transition: background 0.15s;
+  }
+  .modal-close:hover { background: #e0e0e0; }
+  .review-form {
+    background: #fff8f5; border-radius: 14px; padding: 18px; margin-bottom: 22px;
+  }
+  .review-form-label { font-size: 12px; color: #aaa; font-weight: 700; margin-bottom: 10px; text-transform: uppercase; }
+  .star-picker { display: flex; gap: 6px; margin-bottom: 12px; }
+  .star-btn { background: none; border: none; cursor: pointer; font-size: 26px; transition: opacity 0.15s, transform 0.15s; }
+  .star-btn:hover { transform: scale(1.15); }
+  .review-input {
+    width: 100%; height: 84px; border: 1px solid #eee; border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; resize: none; outline: none;
+    font-family: inherit; transition: border-color 0.15s;
+  }
+  .review-input:focus { border-color: var(--primary); }
+  .btn-submit {
+    float: right; margin-top: 8px;
+    background: var(--primary); color: white; border: none;
+    border-radius: 10px; padding: 9px 22px; font-size: 13px;
+    font-weight: 700; cursor: pointer; font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn-submit:hover { background: #e55a26; }
+  .clearfix::after { content: ''; display: block; clear: both; }
+  .review-count-label { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 14px; }
+  .review-item { border-bottom: 1px solid var(--faint); padding-bottom: 15px; margin-bottom: 15px; }
+  .review-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .reviewer { display: flex; align-items: center; gap: 8px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: white;
+  }
+  .reviewer-name { font-weight: 600; font-size: 13px; }
+  .review-date { font-size: 11px; color: #ccc; }
+  .review-text { font-size: 13px; color: #555; line-height: 1.6; }
+  .empty-state { text-align: center; padding: 50px 20px; color: #ccc; }
+  .empty-state .big { font-size: 52px; margin-bottom: 14px; }
+  .empty-state h3 { font-size: 16px; font-weight: 600; color: #bbb; }
+  .empty-state p { font-size: 13px; margin-top: 6px; }
+
+  /* STARS */
+  .stars { display: inline-flex; gap: 1px; }
+  .star { width: 13px; height: 13px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* RESPONSIVE */
+  @media (max-width: 640px) {
+    .header-inner { gap: 12px; }
+    .logo { font-size: 22px; }
+    nav button { padding: 6px 10px; font-size: 12px; }
+    .hero { padding: 24px 20px; }
+    .hero h1 { font-size: 22px; }
+    .filter-row { gap: 14px; }
+    .filter-right { margin-left: 0; }
+    .podium { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">맛<span>코드</span></div>
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="식당 이름, 음식, 지역 검색..."/>
+      <button onclick="doSearch()">🔍</button>
+    </div>
+    <nav>
+      <button class="active" onclick="switchTab('home',this)">홈</button>
+      <button onclick="switchTab('ranking',this)">랭킹</button>
+      <button onclick="switchTab('map',this)">지도</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- HOME TAB -->
+  <div id="tab-home">
+    <div class="hero">
+      <h1>오늘 뭐 먹을까요? 🍽</h1>
+      <p>전국 맛집 12곳+ · 리뷰 12,000+개 · 실시간 업데이트</p>
+      <div class="quick-tags" id="quickTags"></div>
+    </div>
+    <div class="filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>카테고리</label>
+          <div class="chip-group" id="catChips"></div>
+        </div>
+        <div class="filter-group">
+          <label>지역</label>
+          <select class="filter-select" id="regionSelect" onchange="applyFilters()"></select>
+        </div>
+        <div class="filter-group">
+          <label>가격대</label>
+          <div class="chip-group" id="priceChips"></div>
+        </div>
+        <div class="filter-right">
+          <label class="toggle-label">
+            <input type="checkbox" id="onlyOpen" onchange="applyFilters()"/> 영업중만
+          </label>
+          <select class="filter-select" id="sortSelect" onchange="applyFilters()">
+            <option value="rating">별점순</option>
+            <option value="reviews">리뷰순</option>
+            <option value="rank">랭킹순</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="result-meta" id="resultMeta"></div>
+    <div class="card-grid" id="cardGrid"></div>
+  </div>
+
+  <!-- RANKING TAB -->
+  <div id="tab-ranking" style="display:none">
+    <div class="ranking-header">
+      <h2>🏆 맛코드 랭킹</h2>
+      <p>빅데이터 기반 이번 주 Top 10 맛집</p>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div class="rank-list" id="rankList"></div>
+  </div>
+
+  <!-- MAP TAB -->
+  <div id="tab-map" style="display:none">
+    <div class="map-header">
+      <h2>🗺 지도로 보기</h2>
+      <p>마커를 클릭하면 상세 정보를 볼 수 있어요</p>
+    </div>
+    <div class="map-canvas" id="mapCanvas">
+      <div class="map-label">📍 서울 지도</div>
+      <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.25" id="mapGrid"></svg>
+    </div>
+    <div class="map-list" id="mapList"></div>
+  </div>
+</main>
+
+<!-- REVIEW MODAL -->
+<div class="modal-overlay" id="modalOverlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-addr" id="modalAddr"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="review-form">
+      <div class="review-form-label">리뷰 작성</div>
+      <div class="star-picker" id="starPicker"></div>
+      <textarea class="review-input" id="reviewInput" placeholder="맛집 경험을 공유해주세요..."></textarea>
+      <div class="clearfix">
+        <button class="btn-submit" onclick="submitReview()">등록</button>
+      </div>
+    </div>
+    <div class="review-count-label" id="reviewCountLabel"></div>
+    <div id="reviewList"></div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  { id:1, name:"르 쁘띠 에끌레르", cat:"디저트", tags:["에클레르","마카롱","케이크"], rating:4.9, reviews:1240, addr:"서울 강남구 청담동 12-3", region:"강남", price:"$$", emoji:"🍫", lat:37.527, lng:127.047, open:true, rank:1, desc:"프랑스 정통 파티시에가 운영하는 에클레르 전문점. 매일 아침 구워내는 신선한 슈 반죽이 특징." },
+  { id:2, name:"오모이데 라멘", cat:"일식", tags:["라멘","차슈","교자"], rating:4.8, reviews:892, addr:"서울 마포구 연남동 34-1", region:"마포", price:"$$", emoji:"🍜", lat:37.561, lng:126.924, open:true, rank:2, desc:"진한 돈코츠 육수와 쫄깃한 수제 면발. 차슈 두껍게 올려주는 것으로 유명한 숨은 맛집." },
+  { id:3, name:"솔향기 한정식", cat:"한식", tags:["한정식","된장찌개","전통"], rating:4.8, reviews:654, addr:"서울 종로구 인사동 56-7", region:"종로", price:"$$$", emoji:"🍱", lat:37.574, lng:126.985, open:true, rank:3, desc:"30년 전통의 한정식집. 어머니 손맛 그대로 계승한 정갈한 상차림." },
+  { id:4, name:"피자 레볼루치오네", cat:"양식", tags:["피자","파스타","와인"], rating:4.7, reviews:2103, addr:"서울 용산구 이태원동 89-2", region:"이태원", price:"$$$", emoji:"🍕", lat:37.534, lng:126.994, open:false, rank:4, desc:"나폴리 출신 셰프가 운영하는 정통 이탈리안. 장작 화덕에서 90초 만에 구워내는 나폴리 피자." },
+  { id:5, name:"버거 앤 소울", cat:"양식", tags:["버거","수제버거","감자튀김"], rating:4.7, reviews:3421, addr:"서울 성동구 성수동 11-22", region:"성수", price:"$$", emoji:"🍔", lat:37.544, lng:127.056, open:true, rank:5, desc:"성수동 핫플. 두툼한 패티와 직접 만든 소스가 시그니처. 줄 서는 맛집으로 유명." },
+  { id:6, name:"춘천 닭갈비 원조", cat:"한식", tags:["닭갈비","막국수","춘천"], rating:4.6, reviews:778, addr:"서울 서대문구 신촌동 45-6", region:"신촌", price:"$", emoji:"🍗", lat:37.555, lng:126.937, open:true, rank:6, desc:"40년 전통 춘천 닭갈비. 고추장 양념에 숯불로 직화. 막국수 사리 추천." },
+  { id:7, name:"스시 오마카세 키노시타", cat:"일식", tags:["스시","오마카세","제철"], rating:4.9, reviews:312, addr:"서울 강남구 압구정동 22-1", region:"강남", price:"$$$$", emoji:"🍣", lat:37.527, lng:127.028, open:true, rank:7, desc:"일본산 제철 재료를 당일 직공수하는 스시 오마카세. 예약 필수 (3개월 대기)." },
+  { id:8, name:"달빛 타코", cat:"양식", tags:["타코","멕시칸","부리토"], rating:4.5, reviews:567, addr:"서울 마포구 홍대 78-3", region:"마포", price:"$", emoji:"🌮", lat:37.555, lng:126.924, open:false, rank:8, desc:"멕시코 현지 레시피로 만드는 수제 타코. 직접 만드는 살사소스와 과카몰리." },
+  { id:9, name:"제주 흑돼지 명가", cat:"한식", tags:["흑돼지","구이","제주"], rating:4.8, reviews:1567, addr:"서울 송파구 잠실동 33-4", region:"잠실", price:"$$$", emoji:"🥩", lat:37.511, lng:127.101, open:true, rank:9, desc:"제주에서 직송한 진짜 흑돼지. 참숯 직화구이로 고소한 향이 일품." },
+  { id:10, name:"봄봄 베이커리", cat:"카페/베이커리", tags:["베이커리","크루아상","커피"], rating:4.6, reviews:934, addr:"서울 서초구 서래마을 56-8", region:"서초", price:"$$", emoji:"🥐", lat:37.496, lng:126.995, open:true, rank:10, desc:"서래마을의 작은 프렌치 베이커리. 매일 새벽 4시부터 굽는 버터 크루아상이 명물." },
+  { id:11, name:"딤섬 황금각", cat:"중식", tags:["딤섬","중식","차이니즈"], rating:4.5, reviews:432, addr:"서울 중구 명동 11-5", region:"명동", price:"$$", emoji:"🥟", lat:37.563, lng:126.983, open:true, rank:11, desc:"홍콩 출신 주방장이 빚는 수제 딤섬. 하루 300개 한정 판매." },
+  { id:12, name:"루프탑 이탈리안", cat:"양식", tags:["파스타","리조또","루프탑"], rating:4.4, reviews:289, addr:"서울 강남구 삼성동 44-6", region:"강남", price:"$$$", emoji:"🍝", lat:37.514, lng:127.063, open:false, rank:12, desc:"강남 한복판 루프탑에서 즐기는 정통 이탈리안. 야경과 함께 로맨틱한 디너." },
+];
+
+const SAMPLE_REVIEWS = {
+  1:[{user:"초코러버",rating:5,text:"에클레르가 이렇게 맛있을 수 있다니! 슈 반죽이 너무 바삭하고 크림이 진해요.",date:"2025.03.08"},
+     {user:"디저트킹",rating:5,text:"파리에서 먹었던 맛이랑 완전 같아요. 한국에서 이런 퀄리티는 처음.",date:"2025.03.05"},
+     {user:"주말탐방가",rating:4,text:"맛은 정말 훌륭한데 웨이팅이 너무 길어요. 그래도 기다릴 만한 가치가 있어요!",date:"2025.03.01"}],
+  2:[{user:"라멘마니아",rating:5,text:"진짜 일본 현지 느낌. 국물 한 방울도 안 남겼어요.",date:"2025.03.07"},
+     {user:"연남동러버",rating:5,text:"차슈가 입에서 녹아요. 동네 숨은 맛집 발견!",date:"2025.02.28"}],
+  5:[{user:"버거헌터",rating:5,text:"성수에서 이런 수제버거를 먹게 될 줄 몰랐어요. 패티가 진짜 두꺼워요.",date:"2025.03.10"}],
+};
+
+const userReviews = {};
+const liked = {};
+let activeTab = 'home';
+let selectedRating = 5;
+let currentRestaurantId = null;
+let selectedMapId = null;
+
+const CATEGORIES = ["전체","한식","일식","중식","양식","디저트","카페/베이커리"];
+const REGIONS = ["전체","강남","마포","종로","이태원","성수","신촌","잠실","서초","명동"];
+const PRICES = ["전체","$","$$","$$$","$$$$"];
+const KEYWORDS = ["에클레르","라멘","스시","버거","피자","한정식"];
+const COLORS = ["#FF6B35","#4CAF50","#2196F3","#9C27B0","#FF9800","#E91E63"];
+
+let catFilter = "전체", regionFilter = "전체", priceFilter = "전체";
+
+function stars(rating, size=13) {
+  let html = '<span class="stars">';
+  for(let i=1;i<=5;i++) {
+    html += `<svg class="star" viewBox="0 0 24 24" fill="${i<=Math.round(rating)?'#FF6B35':'#e0e0e0'}"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>`;
+  }
+  return html + '</span>';
+}
+
+function init() {
+  // Quick tags
+  const qt = document.getElementById('quickTags');
+  KEYWORDS.forEach(kw => {
+    const b = document.createElement('button');
+    b.className = 'quick-tag'; b.textContent = '#'+kw;
+    b.onclick = () => { document.getElementById('searchInput').value = kw; doSearch(); };
+    qt.appendChild(b);
+  });
+  // Category chips
+  const cc = document.getElementById('catChips');
+  CATEGORIES.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (c==='전체'?' active':'');
+    b.textContent = c;
+    b.onclick = () => { catFilter=c; cc.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); applyFilters(); };
+    cc.appendChild(b);
+  });
+  // Region select
+  const rs = document.getElementById('regionSelect');
+  REGIONS.forEach(r => { const o=document.createElement('option'); o.textContent=r; rs.appendChild(o); });
+  // Price chips
+  const pc = document.getElementById('priceChips');
+  PRICES.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (p==='전체'?' active':'');
+    b.textContent = p;
+    b.onclick = () => { priceFilter=p; pc.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); applyFilters(); };
+    pc.appendChild(b);
+  });
+  // Search enter
+  document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') doSearch(); });
+  applyFilters();
+  renderRanking();
+  renderMap();
+}
+
+function doSearch() {
+  switchTab('home', document.querySelector('nav button'));
+  applyFilters();
+}
+
+function getFiltered() {
+  const q = document.getElementById('searchInput').value.trim();
+  const onlyOpen = document.getElementById('onlyOpen').checked;
+  const sort = document.getElementById('sortSelect').value;
+  const region = document.getElementById('regionSelect').value;
+  return DATA
+    .filter(r => catFilter==='전체' || r.cat===catFilter)
+    .filter(r => region==='전체' || r.region===region)
+    .filter(r => priceFilter==='전체' || r.price===priceFilter)
+    .filter(r => !onlyOpen || r.open)
+    .filter(r => !q || r.name.includes(q) || r.tags.some(t=>t.includes(q)) || r.cat.includes(q))
+    .sort((a,b) => sort==='rating' ? b.rating-a.rating : sort==='reviews' ? b.reviews-a.reviews : a.rank-b.rank);
+}
+
+function applyFilters() {
+  const filtered = getFiltered();
+  const q = document.getElementById('searchInput').value.trim();
+  document.getElementById('resultMeta').innerHTML = (q ? `"<strong>${q}</strong>" 검색 결과 ` : '') + `<strong>${filtered.length}</strong>개 맛집`;
+  const grid = document.getElementById('cardGrid');
+  if(filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="big">🍽</div><h3>검색 결과가 없어요</h3><p>다른 키워드나 필터를 시도해보세요</p></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map((r,i) => cardHTML(r, i*0.05)).join('');
+}
+
+function cardHTML(r, delay=0) {
+  const rankBadge = r.rank <= 3
+    ? `<div class="card-rank-badge ${r.rank===1?'gold':r.rank===2?'silver':'bronze'}">${r.rank}</div>`
+    : `<div class="card-rank-badge">${r.rank}</div>`;
+  const bg = `hsl(${r.id*37},45%,92%), hsl(${r.id*37+30},50%,85%)`;
+  return `
+  <div class="card" style="animation-delay:${delay}s">
+    <div class="card-thumb" style="background:linear-gradient(135deg,${bg})">
+      ${r.emoji}
+      ${rankBadge}
+      <button class="card-like" onclick="toggleLike(${r.id},this)">${liked[r.id]?'❤️':'🤍'}</button>
+      <div class="open-badge" style="background:${r.open?'#4CAF50':'#bbb'}">${r.open?'영업중':'영업종료'}</div>
+    </div>
+    <div class="card-body">
+      <div class="card-title-row">
+        <div class="card-name">${r.name}</div>
+        <div class="card-price">${r.price}</div>
+      </div>
+      <div class="star-row">${stars(r.rating)}<span class="rating-num">${r.rating}</span><span class="review-cnt">(${r.reviews.toLocaleString()})</span></div>
+      <div class="card-addr">📍 ${r.addr.replace('서울 ','')}</div>
+      <div class="card-desc">${r.desc}</div>
+      <div class="tag-row">${r.tags.map(t=>`<span class="tag">#${t}</span>`).join('')}</div>
+      <div class="card-actions">
+        <button class="btn-review" onclick="openModal(${r.id})">💬 리뷰보기</button>
+        <button class="btn-map" onclick="goMap(${r.id})">🗺 지도보기</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleLike(id, btn) {
+  liked[id] = !liked[id];
+  btn.textContent = liked[id] ? '❤️' : '🤍';
+}
+
+function renderRanking() {
+  const top = [...DATA].sort((a,b)=>a.rank-b.rank);
+  // Podium (1st center, 2nd left, 3rd right)
+  const order = [top[1],top[0],top[2]];
+  const heights = [110,140,85];
+  const labels = [2,1,3];
+  const podColors = ['#C0C0C0','#FFD700','#CD7F32'];
+  document.getElementById('podium').innerHTML = order.map((r,i)=>`
+    <div class="podium-item" onclick="openModal(${r.id})" style="cursor:pointer">
+      <div class="podium-emoji">${r.emoji}</div>
+      <div class="podium-name">${r.name}</div>
+      <div style="display:flex;justify-content:center;margin-bottom:6px">${stars(r.rating,11)}</div>
+      <div class="podium-base" style="height:${heights[i]}px;background:${podColors[i]}">${labels[i]}</div>
+    </div>`).join('');
+
+  document.getElementById('rankList').innerHTML = top.slice(3).map((r,i)=>`
+    <div class="rank-row" style="animation-delay:${i*0.05}s" onclick="openModal(${r.id})">
+      <div class="rank-num">${r.rank}</div>
+      <div class="rank-emoji">${r.emoji}</div>
+      <div class="rank-info">
+        <h3>${r.name}</h3>
+        <div class="rank-meta">${stars(r.rating,11)}<span class="rating-num" style="font-size:11px">${r.rating}</span><span class="review-cnt">리뷰 ${r.reviews.toLocaleString()}</span><span class="cat-badge">${r.cat}</span></div>
+      </div>
+      <div class="rank-right">
+        <div class="rank-region">${r.region}</div>
+        <div class="rank-open" style="color:${r.open?'#4CAF50':'#ccc'}">${r.open?'영업중':'영업종료'}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderMap() {
+  const canvas = document.getElementById('mapCanvas');
+  const lats = DATA.map(r=>r.lat), lngs = DATA.map(r=>r.lng);
+  const minLat=Math.min(...lats), maxLat=Math.max(...lats);
+  const minLng=Math.min(...lngs), maxLng=Math.max(...lngs);
+  const toX = lng => ((lng-minLng)/(maxLng-minLng))*88+6;
+  const toY = lat => (1-(lat-minLat)/(maxLat-minLat))*82+6;
+
+  // SVG grid
+  const svg = document.getElementById('mapGrid');
+  svg.innerHTML = [20,40,60,80].map(v=>`
+    <line x1="${v}%" y1="0" x2="${v}%" y2="100%" stroke="#9ab49a" stroke-width="1" stroke-dasharray="4,4"/>
+    <line x1="0" y1="${v}%" x2="100%" y2="${v}%" stroke="#9ab49a" stroke-width="1" stroke-dasharray="4,4"/>`).join('');
+
+  // Remove old dots
+  canvas.querySelectorAll('.map-dot').forEach(e=>e.remove());
+  document.getElementById('mapCanvas').querySelectorAll('.map-popup').forEach(e=>e.remove());
+
+  DATA.forEach(r => {
+    const dot = document.createElement('div');
+    dot.className = 'map-dot';
+    dot.id = 'dot-'+r.id;
+    dot.style.left = toX(r.lng)+'%';
+    dot.style.top = toY(r.lat)+'%';
+    dot.innerHTML = `<div class="dot-inner" id="dotinner-${r.id}">${r.emoji}</div>`;
+    dot.onclick = () => selectMapItem(r.id);
+    canvas.appendChild(dot);
+  });
+
+  // List
+  document.getElementById('mapList').innerHTML = DATA.map(r=>`
+    <div class="map-list-item" id="mapitem-${r.id}" onclick="selectMapItem(${r.id})">
+      <span style="font-size:28px">${r.emoji}</span>
+      <div class="map-item-info" style="flex:1;min-width:0">
+        <h4>${r.name}</h4>
+        <p>${r.region} · ${r.cat}</p>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:3px">${stars(r.rating,10)}<span style="font-size:11px;color:var(--primary);font-weight:700">${r.rating}</span></div>
+      </div>
+      <div class="dot-status" style="background:${r.open?'#4CAF50':'#ddd'}"></div>
+    </div>`).join('');
+}
+
+function selectMapItem(id) {
+  selectedMapId = id;
+  // Update dots
+  DATA.forEach(r => {
+    const di = document.getElementById('dotinner-'+r.id);
+    if(di) di.className = 'dot-inner' + (r.id===id?' selected':'');
+  });
+  // Update list
+  DATA.forEach(r => {
+    const mi = document.getElementById('mapitem-'+r.id);
+    if(mi) mi.className = 'map-list-item' + (r.id===id?' selected':'');
+  });
+  // Popup
+  const canvas = document.getElementById('mapCanvas');
+  canvas.querySelectorAll('.map-popup').forEach(e=>e.remove());
+  const r = DATA.find(x=>x.id===id);
+  if(!r) return;
+  const popup = document.createElement('div');
+  popup.className = 'map-popup';
+  popup.innerHTML = `
+    <div class="map-popup-emoji">${r.emoji}</div>
+    <div class="map-popup-info" style="flex:1">
+      <h4>${r.name}</h4>
+      <p>${r.addr}</p>
+      <div style="display:flex;align-items:center;gap:5px;margin-top:4px">${stars(r.rating,11)}<span style="font-size:11px;color:var(--primary);font-weight:700">${r.rating}</span><span style="font-size:11px;color:#aaa">리뷰 ${r.reviews.toLocaleString()}</span></div>
+    </div>
+    <div style="width:8px;height:8px;border-radius:50%;background:${r.open?'#4CAF50':'#ddd'};flex-shrink:0"></div>`;
+  canvas.appendChild(popup);
+}
+
+function goMap(id) {
+  switchTab('map', document.querySelectorAll('nav button')[2]);
+  setTimeout(() => selectMapItem(id), 100);
+}
+
+function switchTab(tab, btn) {
+  ['home','ranking','map'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===tab ? '' : 'none';
+  });
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else {
+    const idx = ['home','ranking','map'].indexOf(tab);
+    document.querySelectorAll('nav button')[idx]?.classList.add('active');
+  }
+  activeTab = tab;
+}
+
+function openModal(id) {
+  currentRestaurantId = id;
+  const r = DATA.find(x=>x.id===id);
+  document.getElementById('modalTitle').textContent = r.emoji+' '+r.name;
+  document.getElementById('modalAddr').textContent = r.addr;
+  selectedRating = 5;
+  renderStarPicker();
+  document.getElementById('reviewInput').value = '';
+  renderReviews(id);
+  document.getElementById('modalOverlay').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if(!e || e.target===document.getElementById('modalOverlay')) {
+    document.getElementById('modalOverlay').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+}
+
+function renderStarPicker() {
+  document.getElementById('starPicker').innerHTML = [1,2,3,4,5].map(s =>
+    `<button class="star-btn" onclick="setRating(${s})" style="opacity:${s<=selectedRating?1:0.3}">${'⭐'}</button>`
+  ).join('');
+}
+
+function setRating(s) { selectedRating=s; renderStarPicker(); }
+
+function submitReview() {
+  const text = document.getElementById('reviewInput').value.trim();
+  if(!text) return;
+  if(!userReviews[currentRestaurantId]) userReviews[currentRestaurantId]=[];
+  userReviews[currentRestaurantId].unshift({user:'나',rating:selectedRating,text,date:'2025.03.12'});
+  document.getElementById('reviewInput').value='';
+  renderReviews(currentRestaurantId);
+}
+
+function renderReviews(id) {
+  const base = SAMPLE_REVIEWS[id]||[];
+  const user = userReviews[id]||[];
+  const all = [...user,...base];
+  document.getElementById('reviewCountLabel').textContent = `리뷰 ${all.length}개`;
+  if(all.length===0) {
+    document.getElementById('reviewList').innerHTML = `<div style="text-align:center;color:#ccc;padding:30px 0">아직 리뷰가 없어요. 첫 리뷰를 남겨보세요!</div>`;
+    return;
+  }
+  document.getElementById('reviewList').innerHTML = all.map((rv,i)=>{
+    const color = COLORS[i%COLORS.length];
+    return `<div class="review-item">
+      <div class="review-item-header">
+        <div class="reviewer">
+          <div class="avatar" style="background:${color}">${rv.user[0]}</div>
+          <span class="reviewer-name">${rv.user}</span>
+          ${stars(rv.rating,11)}
+        </div>
+        <span class="review-date">${rv.date}</span>
+      </div>
+      <p class="review-text">${rv.text}</p>
+    </div>`;
+  }).join('');
+}
+
+init();
+</script>
+</body>
+</html>
